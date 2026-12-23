@@ -1,0 +1,51 @@
+name: pgtally
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?make .env first, see README.md}
+      METERING_DB_PASSWORD: ${METERING_DB_PASSWORD:?make .env first, see README.md}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-3431}:5432"
+    volumes:
+      - ./examples/quickstart/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "metering"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  metering:
+    build: .
+    image: pgtally
+    environment:
+      METERING_DATABASE_URL: postgres://metering:${METERING_DB_PASSWORD}@postgres:5432/metering
+      METERING_DATABASE_PLAINTEXT_HOSTS: postgres
+      METERING_ADMIN_KEY: ${METERING_ADMIN_KEY:?make .env first, see README.md}
+      METERING_WEBHOOK_URL: http://receiver:3432/
+      METERING_WEBHOOK_PLAINTEXT_HOSTS: receiver
+      METERING_WEBHOOK_SECRET: ${METERING_WEBHOOK_SECRET:?make .env first, see README.md}
+    ports:
+      - "127.0.0.1:${METERING_PORT:-3430}:3430"
+    stop_grace_period: 30s
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Stands in for your app: it checks each alert's signature and prints it.
+  receiver:
+    image: pgtally
+    command: ["bun", "/app/examples/quickstart/receiver.ts"]
+    healthcheck:
+      disable: true
+    environment:
+      METERING_WEBHOOK_SECRET: ${METERING_WEBHOOK_SECRET:?make .env first, see README.md}
+    volumes:
+      - ./examples/quickstart/receiver.ts:/app/examples/quickstart/receiver.ts:ro
+    depends_on:
+      - metering
+
+volumes:
+  postgres-data:

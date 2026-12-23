@@ -1,0 +1,6 @@
+pgtally
+Copyright 2026 The pgtally authors
+
+The container image holds the packages listed in bun.lock, each under its own
+license, in node_modules. Two of them ship without a license file, so theirs
+are in licenses/: pg-types and pgpass, both under the MIT License.

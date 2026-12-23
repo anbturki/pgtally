@@ -1,0 +1,22 @@
+export const ERROR_CODES = [
+  "invalid_request",
+  "request_too_large",
+  "request_timeout",
+  "too_many_requests",
+  "invalid_api_key",
+  "admin_key_required",
+  "app_key_required",
+  "ability_missing",
+  "customer_not_allowed",
+  "meter_not_found",
+  "cap_not_found",
+  "price_not_found",
+  "key_not_found",
+  "event_not_found",
+  "in_use",
+  "month_final",
+  "not_found",
+  "method_not_allowed",
+  "internal",
+] as const;
+export type ErrorCode = (typeof ERROR_CODES)[number];
